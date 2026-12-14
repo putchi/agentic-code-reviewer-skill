@@ -1,7 +1,9 @@
 import { portArg, runDir, explicitFindingsFile } from './config';
-import { serveClient } from './serve-client';
+import { serveClient, serveVideo } from './serve-client';
 // @ts-ignore — Bun resolves this at compile time; TS doesn't know the attribute
 import clientHtml from '../../client/dist/index.html' with { type: 'text' };
+// @ts-ignore Bun file import: a path that also resolves inside the compiled binary
+import introVideoPath from '../../../docs/assets/acr-tour.mp4' with { type: 'file' };
 import { handleReview } from './routes/review';
 import { handleVersionCheck } from './routes/version';
 import { handleChatSession, handleChatQuery, handleChatAbort } from './routes/chat';
@@ -32,6 +34,7 @@ function serveOnPort(port: number) {
     if (req.method === 'GET') {
       if (url.pathname === '/')                   return serveClient(clientHtml as unknown as string);
       if (url.pathname === '/api/ping')           return Response.json({ ok: true });
+      if (url.pathname === '/api/intro-video')    return serveVideo(introVideoPath as unknown as string, req);
       if (url.pathname === '/api/review')         return handleReview();
       if (url.pathname === '/api/version-check')  return await handleVersionCheck();
       if (url.pathname === '/api/settings')        return Response.json(loadSettings());
