@@ -37,6 +37,9 @@ the same value the review UI settings drawer writes.
   `stopHookMode`, read the user settings file. If it holds a different
   `stopHookMode`, tell the user that the repo value has no effect until that
   key is changed or removed.
+- A repo value of `"auto"` runs as `"prompt"` unless the user settings (or the
+  env variable) also say `auto`. For "review automatically", set `auto` in the
+  user settings file. Tell the user that this applies to all repos.
 - When the user says "for all repos", "everywhere", or "by default", edit the
   user settings file. Change only the `stopHookMode` key and keep the other
   keys. Delete the key to return to the built-in default.

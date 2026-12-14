@@ -627,7 +627,9 @@ class ReviewGateTest(unittest.TestCase):
                 repo_mode = review_gate.resolve_stop_hook_mode(plugin_root, {"stopHookMode": "auto"})
 
             self.assertEqual(mode, "disabled")
-            self.assertEqual(repo_mode, "auto")
+            # A repo file alone cannot turn on unattended reviews. It can ask for a prompt.
+            self.assertEqual(repo_mode, "prompt")
+            self.assertEqual(review_gate.resolve_stop_hook_mode(plugin_root, {"stopHookMode": "disabled"}), "disabled")
 
     def test_stop_hook_mode_env_override_wins_over_settings_and_repo_config(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

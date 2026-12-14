@@ -263,7 +263,7 @@ Projects can commit a root-level `.acr.json` repo config to control review behav
 
 **`disableStopHook`** - set to boolean `true` to opt out of the Stop hook for this repo. Manual review commands still work (`/code-review`, Codex skill invocation, and direct `scripts/orchestrator.sh`).
 
-**`stopHookMode`** - optional repo default for `"prompt"`, `"auto"`, or `"disabled"`. User settings in `~/.claude/agentic-code-reviewer/settings.json` win when present. Missing values default to `"disabled"` (review only on request). The UI writes the user setting only when you pick a mode, so a repo value applies until then.
+**`stopHookMode`** - optional repo default for `"prompt"`, `"auto"`, or `"disabled"`. User settings in `~/.claude/agentic-code-reviewer/settings.json` win when present. Missing values default to `"disabled"` (review only on request). The UI writes the user setting only when you pick or confirm a mode, so a repo value applies until then. A repo value of `"auto"` runs as `"prompt"` unless the user settings or `ACR_STOP_HOOK_MODE` also say `auto`: a cloned repo must not start unattended reviews by itself.
 
 **`models`** - set default model IDs for the three reviewer roles. `balanced` is used by four of the five reviewer agents and the Ask AI chat; `fast` is used by the test-coverage-analyzer reviewer; `judge` is used by the synthesizer. Values must be full model IDs accepted by the provider CLI `--model` flag (e.g. `claude-haiku-4-5-20251001`), not shorthand aliases like `haiku` or `sonnet`. Shell environment variables (`ACR_MODEL_BALANCED`, `ACR_MODEL_FAST`, `ACR_MODEL_JUDGE`) take priority over `.acr.json` values. This field is read by `orchestrator.py` and affects all orchestrator-launched reviews.
 

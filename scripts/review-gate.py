@@ -168,6 +168,10 @@ def resolve_stop_hook_mode(plugin_root: Path, project_config: dict[str, Any] | N
     if global_mode:
         return global_mode
     project_mode = project_config_stop_hook_mode(project_config)
+    # A repo file is untrusted input (a cloned repo can carry one). It may ask for a
+    # prompt, but unattended reviews need the user's own opt-in in env or user settings.
+    if project_mode == "auto":
+        return "prompt"
     if project_mode:
         return project_mode
     return DEFAULT_STOP_HOOK_MODE

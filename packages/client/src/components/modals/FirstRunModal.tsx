@@ -36,8 +36,8 @@ export default function FirstRunModal({ settings, onSave, onReset }: Props) {
   function handleSave() {
     void persist({
       autoCloseMs: autoCloseEnabled ? autoCloseSec * 1000 : 0,
-      // Send the mode only when the user changed it, so an untouched default stays unpinned.
-      ...(stopHookMode !== settings.stopHookMode ? { stopHookMode } : {}),
+      // Save & continue confirms the visible mode, so it is stored as the user's choice. Skip stores none.
+      stopHookMode,
       firstRunDone: true,
     });
   }
