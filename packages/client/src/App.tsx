@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { DecisionPayload, Finding, FindingAction } from '@acr/shared';
 import { useReviewData } from './hooks/useReviewData';
 import { useLocalStorage } from './hooks/useLocalStorage';
+import { useTheme } from './hooks/useTheme';
 import { useAnnotations, type Selection } from './hooks/useAnnotations';
 import { useEditorAnnotations } from './hooks/useEditorAnnotations';
 import { useSettings } from './hooks/useSettings';
@@ -32,6 +33,7 @@ export default function App() {
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const theme = useTheme();
   const [splitView, setSplitView] = useLocalStorage('acr-split-view', false);
   const [comments, setComments] = useLocalStorage<Record<string, string>>('acr-comments', {});
   const [findingActions, setFindingActions] = useLocalStorage<Record<string, FindingAction | ''>>('acr-finding-actions', {});
@@ -301,7 +303,7 @@ export default function App() {
     </div>
   );
   if (error) return (
-    <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', color:'var(--red)' }}>
+    <div style={{ display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', color:'var(--status-error-fg)' }}>
       Error: {error}
     </div>
   );
@@ -311,6 +313,7 @@ export default function App() {
       <Header
         data={data}
         onMenu={() => setShowMenu(true)}
+        theme={theme}
         globalComment={comments['_global'] || ''}
         onGlobalChange={handleGlobalChange}
         onAskAI={prompt => { setChatPrefill({ id: Date.now(), prompt }); setRightPanelOpen(true); }}
@@ -436,6 +439,7 @@ export default function App() {
       <SettingsPane
         open={showMenu}
         settings={settings}
+        theme={theme}
         onUpdate={patch => updateSettings(patch)}
         onReset={resetSettings}
         onClose={() => setShowMenu(false)}

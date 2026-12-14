@@ -2,38 +2,27 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Settings } from '../../lib/api';
 import { ToggleSwitch } from '../atoms';
+import type { Theme, ThemePref } from '../../hooks/useTheme';
+import { DEFAULT_STOP_HOOK_MODE, STOP_HOOK_MODES } from '../../lib/stopHookModes';
 
 interface Props {
   open: boolean;
   settings: Settings;
+  theme: Theme;
   onUpdate: (patch: Partial<Settings>) => void;
   onReset: () => Promise<Settings> | Settings | void;
   onClose: () => void;
   onHelp: () => void;
 }
 
-type StopHookMode = Settings['stopHookMode'];
 
-const STOP_HOOK_MODES: Array<{ id: StopHookMode; title: string; sub: string; tag?: string }> = [
-  {
-    id: 'prompt',
-    title: 'Ask before review',
-    sub: 'Stop and wait for your yes/no/skip reply before review.',
-    tag: 'default',
-  },
-  {
-    id: 'auto',
-    title: 'Run automatically',
-    sub: 'Run a fast review on exit with a 3 minute budget.',
-  },
-  {
-    id: 'disabled',
-    title: 'Disabled',
-    sub: 'Never start review from the Stop hook. Manual reviews still work.',
-  },
+const THEME_OPTIONS: Array<{ id: ThemePref; label: string }> = [
+  { id: 'system', label: 'System' },
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
 ];
 
-export default function SettingsPane({ open, settings, onUpdate, onReset, onClose, onHelp }: Props) {
+export default function SettingsPane({ open, settings, theme, onUpdate, onReset, onClose, onHelp }: Props) {
   const [version, setVersion] = useState('');
   const [resetting, setResetting] = useState(false);
   const autoCloseSec = settings.autoCloseMs > 0 ? Math.round(settings.autoCloseMs / 1000) : 3;
@@ -84,6 +73,28 @@ export default function SettingsPane({ open, settings, onUpdate, onReset, onClos
         </div>
 
         <div className="settings-drawer__body">
+          {!theme.managed && (
+            <>
+              <section className="settings-drawer__section">
+                <div className="modal__section-label">Appearance</div>
+                <div className="seg" role="radiogroup" aria-label="Theme">
+                  {THEME_OPTIONS.map(option => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={theme.pref === option.id}
+                      className="seg__btn"
+                      onClick={() => theme.setPref(option.id)}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <div className="settings-drawer__divider" />
+            </>
+          )}
           <section className="settings-drawer__section">
             <div className="modal__section-label">AI runtime</div>
             <div className="settings-drawer__radiogroup">
@@ -101,7 +112,7 @@ export default function SettingsPane({ open, settings, onUpdate, onReset, onClos
           <div className="settings-drawer__divider" />
 
           <section className="settings-drawer__section">
-            <div className="modal__section-label">Session-exit hook</div>
+            <div className="modal__section-label">When to review</div>
             <div className="settings-drawer__radiogroup">
               {STOP_HOOK_MODES.map(mode => (
                 <button
@@ -116,7 +127,7 @@ export default function SettingsPane({ open, settings, onUpdate, onReset, onClos
                     <div className="radiocard__title">{mode.title}</div>
                     <div className="radiocard__sub">{mode.sub}</div>
                   </div>
-                  {mode.tag && <div className="radiocard__tag radiocard__tag--reco">{mode.tag}</div>}
+                  {mode.id === DEFAULT_STOP_HOOK_MODE && <div className="radiocard__tag radiocard__tag--reco">default</div>}
                 </button>
               ))}
             </div>

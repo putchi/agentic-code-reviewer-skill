@@ -70,7 +70,6 @@ export default function DiffViewer({
       return;
     }
 
-    if (mode !== 'markup' && mode !== 'comment' && mode !== 'quickLabel') return;
     const winSel = window.getSelection();
     if (!winSel || winSel.isCollapsed) return;
     const selectedText = winSel.toString().trim();
@@ -96,6 +95,7 @@ export default function DiffViewer({
     if (mode === 'markup') setShowMini(true);
     else if (mode === 'comment') { setShowMini(false); setShowComment(true); }
     else if (mode === 'quickLabel') { setShowMini(false); setShowLabel(true); }
+    else if (mode === 'redline') { onAddAnnotation(sel, 'REDLINE', '~~redline~~'); clearSelection(); winSel.removeAllRanges(); }
   }
 
   function handleAnnotClick(key: string, e: React.MouseEvent) {
@@ -113,9 +113,6 @@ export default function DiffViewer({
     <>
       <div className="diff-toolbar">
         <span className="diff-toolbar__filename">{file ?? 'No file selected'}</span>
-        <button className="btn btn--sm btn--ghost" onClick={onToggleSplit} title="Toggle split/unified view">
-          {splitView ? 'Unified' : 'Split'}
-        </button>
         {!rightPanelOpen && (
           <button className="btn btn--sm btn--icon btn--ghost" onClick={onShowRightPanel} title="Show right panel">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

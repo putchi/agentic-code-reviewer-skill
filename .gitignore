@@ -45,3 +45,4 @@ tests/fixtures/smoke/**/decisions.json
 tests/fixtures/smoke/**/auto-resume.json
 tests/fixtures/smoke/**/resume-artifact.json
 tests/fixtures/smoke/**/ui-port
+brag-output/

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import IntroVideo from '../IntroVideo';
 
 interface Props { onClose: () => void; }
 
@@ -8,47 +9,55 @@ export default function HelpModal({ onClose }: Props) {
     <div className="modal__scrim" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal">
         <div className="modal__head">
-          <h2 className="modal__title">Agentic Code Review</h2>
-          <button className="btn btn--sm btn--icon btn--ghost modal__close" onClick={onClose} aria-label="Close">×</button>
+          <h2 className="modal__title">How this review works</h2>
+          <button className="btn btn--sm btn--icon btn--ghost modal__close" onClick={onClose} aria-label="Close">✕</button>
         </div>
-        <div className="modal-tabs">
-          <div className={`modal-tab${tab === 'modes' ? ' active' : ''}`} onClick={() => setTab('modes')}>Annotation Modes</div>
-          <div className={`modal-tab${tab === 'actions' ? ' active' : ''}`} onClick={() => setTab('actions')}>What Happens</div>
+        <div className="modal-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'modes'} className={`modal-tab${tab === 'modes' ? ' active' : ''}`} onClick={() => setTab('modes')}>Annotate the diff</button>
+          <button type="button" role="tab" aria-selected={tab === 'actions'} className={`modal-tab${tab === 'actions' ? ' active' : ''}`} onClick={() => setTab('actions')}>Decide and finish</button>
         </div>
         <div className="modal__body modal__body--single">
-          <div className="modal__main">
+          <div className="modal__main help">
           {tab === 'modes' ? (
             <>
-              <h3>Select (default)</h3>
-              <p>Drag to select lines in the diff. A mini-toolbar appears with options: Comment, Ask AI, Copy, Redline.</p>
-              <h3>Pinpoint</h3>
-              <p>Click a single line to target it directly without dragging.</p>
-              <h3>Comment</h3>
-              <p>Drag to select lines — the comment popover opens immediately.</p>
-              <h3>Redline</h3>
-              <p>Drag to mark lines for deletion — saved instantly as a redline annotation.</p>
-              <h3>Label</h3>
-              <p>Drag to select lines — a quick-label picker appears with preset labels.</p>
-              <h3>Keyboard shortcuts</h3>
-              <ul>
-                <li><code>j</code> / <code>k</code> — next / previous finding</li>
-                <li><code>Space</code> — select active finding for implementation</li>
-                <li><code>Enter</code> — view diff for active finding</li>
-                <li><code>Escape</code> — close any open popover / modal</li>
-              </ul>
+              <h3>1. Pick lines</h3>
+              <dl>
+                <dt>Drag</dt><dd>Drag across lines in the diff to pick them.</dd>
+                <dt>Click</dt><dd>Click one line to pick it.</dd>
+              </dl>
+              <h3>2. Then</h3>
+              <dl>
+                <dt>Choose</dt><dd>A small menu opens: Comment, Ask AI, Copy, Redline.</dd>
+                <dt>Comment</dt><dd>The comment box opens at once.</dd>
+                <dt>Redline</dt><dd>The lines are marked for deletion at once.</dd>
+                <dt>Label</dt><dd>A list of preset labels opens.</dd>
+              </dl>
+              <h3>Keyboard</h3>
+              <dl>
+                <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Next / previous finding</dd>
+                <dt><kbd>Space</kbd></dt><dd>Mark the active finding to fix</dd>
+                <dt><kbd>Enter</kbd></dt><dd>Open the diff for the active finding</dd>
+                <dt><kbd>Esc</kbd></dt><dd>Close a popover or dialog</dd>
+              </dl>
             </>
           ) : (
             <>
-              <h3>Decision actions</h3>
-              <p>Selected findings are saved for implementation. Dismissed findings are saved with your reason.</p>
-              <h3>Implement</h3>
-              <p>Saves final decisions, closes the tab, and resumes the agent from the saved review run.</p>
-              <h3>Save only</h3>
-              <p>Saves a Markdown review summary to <code>docs/code-reviews/</code>. Keeps the server running.</p>
-              <h3>Done</h3>
-              <p>Closes the review without choosing new implementation work.</p>
-              <h3>Chat</h3>
-              <p>Ask AI about the diff. The active host runtime and model are shown in Settings.</p>
+              <IntroVideo />
+              <h3>Decide</h3>
+              <dl>
+                <dt>Checkbox</dt><dd>Marks a finding to fix. The agent fixes only marked findings.</dd>
+                <dt>Decision menu</dt><dd>Sets another decision for one finding: ignore, follow-up task, or ask to explain.</dd>
+                <dt>Set all…</dt><dd>Sets one decision for all findings.</dd>
+              </dl>
+              <h3>Finish</h3>
+              <dl>
+                <dt>Fix with agent</dt><dd>Saves the decisions, closes the tab, and resumes the agent to fix the marked findings.</dd>
+                <dt>Dismiss…</dt><dd>Dismisses the marked findings (or all findings) with your reason. This is final.</dd>
+                <dt>Save progress</dt><dd>Saves the decisions and a Markdown report to <code>docs/code-reviews/</code>. The review stays open.</dd>
+                <dt>Close</dt><dd>Saves the decisions and closes the review without fix work.</dd>
+              </dl>
+              <h3>Ask AI</h3>
+              <p>Ask about a finding, the diff, or the verdict. Settings shows the active runtime and model.</p>
             </>
           )}
           </div>

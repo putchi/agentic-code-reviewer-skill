@@ -7,6 +7,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+      try {
+        var t = JSON.parse(localStorage.getItem('acr-theme'));
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+      // The VS Code wrapper can post its theme before React mounts, so record it here.
+      addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'acr-vscode-theme' && typeof e.data.themeKind === 'string') window.__ACR_THEME_KIND = e.data.themeKind;
+      });
+    </script>
   </head>
   <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
 </html>

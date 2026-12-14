@@ -26,16 +26,17 @@ interface Props {
 
 type Tab = 'results' | 'diff';
 
-function DiffTools() {
-  const [view, setView] = React.useState('unified');
+function DiffTools({ splitView, onToggleSplit, onStep }: { splitView: boolean; onToggleSplit: () => void; onStep: (delta: number) => void }) {
+  const view = splitView ? 'split' : 'unified';
+  const setView = (next: string) => { if (next !== view) onToggleSplit(); };
   return (
     <div className="tabbar__tools">
-      <button className="btn btn--sm btn--ghost" title="Previous finding">
+      <button className="btn btn--sm btn--ghost" title="Previous finding" aria-label="Previous finding" onClick={() => onStep(-1)}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <polyline points="15 18 9 12 15 6" />
         </svg>
       </button>
-      <button className="btn btn--sm btn--ghost" title="Next finding">
+      <button className="btn btn--sm btn--ghost" title="Next finding" aria-label="Next finding" onClick={() => onStep(1)}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <polyline points="9 18 15 12 9 6" />
         </svg>
@@ -111,7 +112,19 @@ export default function CenterPanel({
           {selectedFile !== null && <span className="tab__count">1</span>}
         </button>
         <span className="tabbar__spacer" />
-        {activeTab === 'diff' && <DiffTools />}
+        {activeTab === 'diff' && (
+          <DiffTools
+            splitView={splitView}
+            onToggleSplit={onToggleSplit}
+            onStep={delta => {
+              const all = data?.findings ?? [];
+              if (!all.length) return;
+              const at = all.findIndex(f => f.id === selectedFindingId);
+              const next = all[(at + delta + all.length) % all.length];
+              if (next.id !== selectedFindingId) onSelectFinding(next);
+            }}
+          />
+        )}
       </div>
       <div className="cp__content">
         {activeTab === 'results' ? (

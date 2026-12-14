@@ -56,7 +56,7 @@ export default function GlobalCommentPopover({ value, onSave, onClose, anchorRef
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px 8px', borderBottom: '1px solid var(--border-subtle)' }}>
-        <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--fg-strong)' }}>Global Comment</span>
+        <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--fg-strong)' }}>Review note</span>
         <div style={{ display: 'flex', gap: '6px' }}>
           <button
             title="Expand to right panel"

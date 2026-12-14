@@ -2,6 +2,8 @@ import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import type { Settings } from '../../lib/api';
 import { ToggleSwitch } from '../atoms';
+import IntroVideo from '../IntroVideo';
+import { DEFAULT_STOP_HOOK_MODE, STOP_HOOK_MODES, type StopHookMode } from '../../lib/stopHookModes';
 
 interface Props {
   settings: Settings;
@@ -9,33 +11,13 @@ interface Props {
   onReset: () => Promise<Settings> | Settings | void;
 }
 
-type StopHookMode = Settings['stopHookMode'];
-
-const STOP_HOOK_MODES: Array<{ id: StopHookMode; title: string; sub: string; tag?: string }> = [
-  {
-    id: 'prompt',
-    title: 'Ask before review',
-    sub: 'Stop and wait for your yes/no/skip reply before review.',
-    tag: 'default',
-  },
-  {
-    id: 'auto',
-    title: 'Run automatically',
-    sub: 'Run a fast review on exit with a 3 minute budget.',
-  },
-  {
-    id: 'disabled',
-    title: 'Disabled',
-    sub: 'Never start review from the Stop hook. Manual reviews still work.',
-  },
-];
 
 export default function FirstRunModal({ settings, onSave, onReset }: Props) {
   const [autoCloseEnabled, setAutoCloseEnabled] = useState(settings.autoCloseMs > 0);
   const [autoCloseSec, setAutoCloseSec] = useState(
     Math.max(Math.round(settings.autoCloseMs / 1000) || 3, 1)
   );
-  const [stopHookMode, setStopHookMode] = useState<StopHookMode>(settings.stopHookMode || 'prompt');
+  const [stopHookMode, setStopHookMode] = useState<StopHookMode>(settings.stopHookMode || DEFAULT_STOP_HOOK_MODE);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -54,7 +36,8 @@ export default function FirstRunModal({ settings, onSave, onReset }: Props) {
   function handleSave() {
     void persist({
       autoCloseMs: autoCloseEnabled ? autoCloseSec * 1000 : 0,
-      stopHookMode,
+      // Send the mode only when the user changed it, so an untouched default stays unpinned.
+      ...(stopHookMode !== settings.stopHookMode ? { stopHookMode } : {}),
       firstRunDone: true,
     });
   }
@@ -67,7 +50,7 @@ export default function FirstRunModal({ settings, onSave, onReset }: Props) {
     if (resetting || saving) return;
     setAutoCloseEnabled(false);
     setAutoCloseSec(3);
-    setStopHookMode('prompt');
+    setStopHookMode(DEFAULT_STOP_HOOK_MODE);
     setResetting(true);
     try {
       await onReset();
@@ -89,12 +72,14 @@ export default function FirstRunModal({ settings, onSave, onReset }: Props) {
           <div className="modal__eyebrow">Welcome — first-run setup</div>
           <div className="modal__title">Agentic Code Reviewer</div>
           <div className="modal__sub">
-            These are your default settings — confirm or adjust before your first review.
+            Five AI reviewers read your diff. You decide what the agent fixes. Confirm these settings to start.
           </div>
         </div>
 
         <div className="modal__body">
           <div className="modal__main">
+            <IntroVideo label="New here? Watch this first" />
+
             <section>
               <div className="modal__section-label">AI runtime</div>
               <div className="modal__radiogroup">
@@ -115,7 +100,7 @@ export default function FirstRunModal({ settings, onSave, onReset }: Props) {
             </section>
 
             <section>
-              <div className="modal__section-label">Session-exit hook</div>
+              <div className="modal__section-label">When to review</div>
               <div className="modal__radiogroup">
                 {STOP_HOOK_MODES.map(mode => (
                   <button
@@ -130,7 +115,7 @@ export default function FirstRunModal({ settings, onSave, onReset }: Props) {
                       <div className="radiocard__title">{mode.title}</div>
                       <div className="radiocard__sub">{mode.sub}</div>
                     </div>
-                    {mode.tag && <div className="radiocard__tag radiocard__tag--reco">{mode.tag}</div>}
+                    {mode.id === DEFAULT_STOP_HOOK_MODE && <div className="radiocard__tag radiocard__tag--reco">default</div>}
                   </button>
                 ))}
               </div>
@@ -170,7 +155,7 @@ export default function FirstRunModal({ settings, onSave, onReset }: Props) {
           <aside className="modal__aside">
             <div className="modal__aside-title">Find these later</div>
             <div className="modal__aside-text">
-              Use the <strong>≡</strong> menu in the top bar to access these settings at any time.
+              Use the gear button in the top bar to open these settings at any time.
             </div>
           </aside>
         </div>
@@ -179,12 +164,12 @@ export default function FirstRunModal({ settings, onSave, onReset }: Props) {
           <div className="saved">✓ Settings saved</div>
         ) : (
           <div className="modal__foot">
-            <div className="modal__foot-meta">You can change these anytime via the ≡ menu.</div>
+            <div className="modal__foot-meta">You can change these later in Settings.</div>
             <button className="btn btn--ghost" onClick={handleSkip} disabled={saving}>Skip</button>
             <button className="btn btn--ghost" onClick={() => void handleReset()} disabled={saving || resetting}>
               Reset to defaults
             </button>
-            <button className="btn btn--cta" onClick={handleSave} disabled={saving}>
+            <button className="btn btn--cta btn--primary" onClick={handleSave} disabled={saving}>
               Save &amp; continue
             </button>
           </div>

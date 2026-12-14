@@ -21,7 +21,7 @@ export default function DismissModal({ count, scope, onConfirm, onCancel }: Prop
           <h2 className="modal__title">
             Dismiss {targetLabel}?
           </h2>
-          <button className="btn btn--sm btn--icon btn--ghost modal__close" onClick={onCancel} aria-label="Close">×</button>
+          <button className="btn btn--sm btn--icon btn--ghost modal__close" onClick={onCancel} aria-label="Close">✕</button>
         </div>
         <div className="modal__body modal__body--single">
           <div className="modal__main">

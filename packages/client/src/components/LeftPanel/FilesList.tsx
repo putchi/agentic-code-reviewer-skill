@@ -21,11 +21,11 @@ export default function FilesList({ files, query, selectedPath, onSelect }: Prop
     );
   }
 
-  // Group by first two path segments
+  // Group by up to two leading folders. The file name itself is never part of the group.
+  const groupDepth = (path: string) => Math.min(2, path.split('/').length - 1);
   const groups = new Map<string, FileEntry[]>();
   for (const f of filtered) {
-    const segs = f.path.split('/');
-    const groupKey = segs.length >= 2 ? segs[0] + '/' + segs[1] : segs[0];
+    const groupKey = f.path.split('/').slice(0, groupDepth(f.path)).join('/') || '(repo root)';
     if (!groups.has(groupKey)) groups.set(groupKey, []);
     groups.get(groupKey)!.push(f);
   }
@@ -42,7 +42,7 @@ export default function FilesList({ files, query, selectedPath, onSelect }: Prop
           </div>
           {groupFiles.map(f => {
             const selected = selectedPath === f.path;
-            const name = f.path.split('/').slice(2).join('/');
+            const name = f.path.split('/').slice(groupDepth(f.path)).join('/');
             const hasSlash = name.includes('/');
             const dirPart = hasSlash ? name.replace(/\/[^/]+$/, '/') : '';
             const baseName = name.split('/').pop() ?? name;

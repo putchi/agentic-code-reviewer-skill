@@ -57,7 +57,7 @@ export default function LeftPanel({
           Files <span className="tab__count">{files.length}</span>
         </button>
         <span className="lp__tabbar-spacer" />
-        <label className="lp__batch" title="Apply action to all findings">
+        <label className="lp__batch" title="Set one decision for all findings">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M8 6h13" />
             <path d="M8 12h13" />
@@ -69,14 +69,14 @@ export default function LeftPanel({
           <select
             value=""
             disabled={batchDisabled}
-            aria-label="Apply action to all findings"
+            aria-label="Set one decision for all findings"
             onChange={e => {
               const value = e.target.value;
               if (value) onBatchAction(value as FindingAction | 'clear');
             }}
           >
-            <option value="">Batch</option>
-            <option value="clear">No action</option>
+            <option value="">Set all…</option>
+            <option value="clear">Clear decisions</option>
             {ACTION_OPTIONS.map(option => (
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
@@ -95,7 +95,7 @@ export default function LeftPanel({
             type="text"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Filter…"
+            placeholder={tab === 'findings' ? 'Search findings…' : 'Search files…'}
           />
         </div>
       </div>

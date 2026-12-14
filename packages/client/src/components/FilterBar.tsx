@@ -19,7 +19,7 @@ export default function FilterBar({ activeFilter, counts, onChange }: Props) {
 
   return (
     <div className="fbar">
-      <span className="fbar__label">Filter</span>
+      <span className="fbar__label">Severity</span>
       {CHIPS.map(chip => (
         <button
           key={chip.id}
@@ -35,7 +35,7 @@ export default function FilterBar({ activeFilter, counts, onChange }: Props) {
       <span className="fbar__spacer" />
       <span className="fbar__hint">
         <kbd>J</kbd>/<kbd>K</kbd> navigate &nbsp;
-        <kbd>Space</kbd> select &nbsp;
+        <kbd>Space</kbd> mark to fix &nbsp;
         <kbd>Enter</kbd> open diff
       </span>
     </div>

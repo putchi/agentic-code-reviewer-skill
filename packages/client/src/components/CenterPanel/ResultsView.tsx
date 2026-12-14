@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { ReviewData, Finding, FindingAction, ReviewerResult } from '@acr/shared';
 import { Checkbox, SevBadge } from '../atoms';
-import { actionLabel, isImplementAction } from '../../lib/findingActions';
+import { ACTION_OPTIONS, isImplementAction } from '../../lib/findingActions';
 
 interface Props {
   data: ReviewData | null;
@@ -70,7 +70,7 @@ function DimIcon({ icon }: { icon: string }) {
 function groupByDimension(findings: Finding[]): Map<string, Finding[]> {
   const groups = new Map<string, Finding[]>();
   for (const f of findings) {
-    const dim = f.dimensions?.[0] ?? 'other';
+    const dim = f.dimensions?.[0] ?? 'Other';
     if (!groups.has(dim)) groups.set(dim, []);
     groups.get(dim)!.push(f);
   }
@@ -142,7 +142,7 @@ function FindingCard({ f, selected, action, onSelect, onFindingAction, onAskAI }
       <div className="card__check">
         <Checkbox
           checked={markedForImplement}
-          ariaLabel={markedForImplement ? 'Deselect finding for implementation' : 'Select finding for implementation'}
+          ariaLabel={markedForImplement ? 'Unmark fix' : 'Mark to fix'}
           onChange={checked => onFindingAction(f.id, checked ? 'ask_claude_to_implement' : '')}
         />
       </div>
@@ -165,9 +165,17 @@ function FindingCard({ f, selected, action, onSelect, onFindingAction, onAskAI }
         <p className="card__reason">{f.reasoning ?? ''}</p>
       </div>
       <div className="card__actions">
-        <span className={`finding__decision finding__decision--wide${markedForImplement ? ' finding__decision--implement' : action === 'ignore' ? ' finding__decision--dismiss' : ''}`}>
-          {actionLabel(action)}
-        </span>
+        <select
+          className={`finding__decision finding__decision--wide finding__decision--picker${markedForImplement ? ' finding__decision--implement' : action === 'ignore' ? ' finding__decision--dismiss' : ''}`}
+          value={action}
+          aria-label="Decision for this finding"
+          onChange={e => onFindingAction(f.id, e.target.value as FindingAction | '')}
+        >
+          <option value="">Decide…</option>
+          {ACTION_OPTIONS.map(option => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
         <button className="btn btn--sm" onClick={() => onSelect(f)}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
@@ -356,19 +364,26 @@ export default function ResultsView({ data, selectedFindingId, findingActions, o
   const delCount = (data.files ?? []).reduce((s, f) => s + (f.del ?? 0), 0);
 
   const groups = groupByDimension(data.findings);
+  const tone = data.synthesisStatus === 'synthesis_failed' || critCount > 0 ? 'critical' : highCount > 0 ? 'high' : 'ok';
 
   return (
     <div className="results">
-      <div className="verdict">
+      <div className="verdict" data-tone={tone}>
         <div className="verdict__icon">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-            <line x1="12" y1="9" x2="12" y2="13" />
-            <line x1="12" y1="17" x2="12.01" y2="17" />
+            {tone === 'ok' ? (
+              <polyline points="20 6 9 17 4 12" />
+            ) : (
+              <>
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </>
+            )}
           </svg>
         </div>
         <div className="verdict__body">
-          <div className="verdict__label">Verdict — {verdictLabel}</div>
+          <div className="verdict__label">{verdictLabel}</div>
           <p className="verdict__text">{data.verdict}</p>
           <div className="verdict__meta">
             {critCount > 0 && (
@@ -410,7 +425,7 @@ export default function ResultsView({ data, selectedFindingId, findingActions, o
       {groups.size > 0 && (
         <>
           <div className="results__section-head">
-            <span>Findings by dimension</span>
+            <span>Findings by review area</span>
             <span className="line" />
           </div>
           {Array.from(groups.entries()).map(([dim, items]) => (
@@ -429,7 +444,7 @@ export default function ResultsView({ data, selectedFindingId, findingActions, o
       )}
 
       {groups.size === 0 && (
-        <div style={{ color: 'var(--fg-faint)', fontSize: 13, padding: '16px 0' }}>No findings.</div>
+        <div style={{ color: 'var(--fg-faint)', fontSize: 13, padding: '16px 0' }}>No findings. Nothing needs a decision.</div>
       )}
     </div>
   );

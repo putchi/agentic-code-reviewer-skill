@@ -99,15 +99,15 @@ export default function ActionBar({
     <div className="abar">
       <div className="abar__left">
         <span className="abar__sel">
-          <strong>{implementCount}</strong> of {totalFindings} selected
+          <strong>{implementCount}</strong> of {totalFindings} marked to fix
         </span>
         <div className="abar__bulk">
-          <button className="btn btn--xs btn--ghost" onClick={onSelectAll} disabled={finalizing || totalFindings === 0}>All</button>
-          <button className="btn btn--xs btn--ghost" onClick={onClearSelection} disabled={finalizing || implementCount === 0}>None</button>
+          <button className="btn btn--xs btn--ghost" onClick={onSelectAll} disabled={finalizing || totalFindings === 0} title="Mark all findings to fix">All</button>
+          <button className="btn btn--xs btn--ghost" onClick={onClearSelection} disabled={finalizing || implementCount === 0} title="Clear all fix marks">None</button>
         </div>
         <div className="abar__actions-summary">
-          {decidedCount > 0 && <span>{decidedCount} decided</span>}
-          {Object.entries(actionCounts).map(([action, count]) => (
+          {decidedCount > implementCount && <span>{decidedCount} decided</span>}
+          {Object.entries(actionCounts).filter(([action]) => !isImplementAction(action as FindingAction)).map(([action, count]) => (
             <span key={action}>{actionLabel(action as FindingAction)}: {count}</span>
           ))}
         </div>
@@ -125,31 +125,31 @@ export default function ActionBar({
           className="btn btn--primary"
           disabled={finalizing || implementCount === 0}
           onClick={onImplement}
-          title="Save selected findings for implementation, close this tab, and resume the agent"
+          title={implementCount === 0 ? 'Mark at least one finding to fix first' : 'Save the marked findings, close this tab, and tell the agent to fix them'}
         >
-          <PlayIcon /> {finalizing ? 'Implementing...' : 'Implement'}
+          <PlayIcon /> {finalizing ? 'Sending to agent…' : implementCount > 0 ? `Fix ${implementCount} with agent` : 'Fix with agent'}
         </button>
         <button
           className="btn btn--danger"
           disabled={finalizing || totalFindings === 0}
           onClick={onDismiss}
-          title={implementCount > 0 ? 'Dismiss selected findings with a reason' : 'Dismiss all findings with a reason'}
+          title={implementCount > 0 ? 'Dismiss the marked findings with a reason' : 'Dismiss all findings with a reason'}
         >
-          <BanIcon /> Dismiss
+          <BanIcon /> {implementCount > 0 ? `Dismiss ${implementCount}…` : 'Dismiss all…'}
         </button>
         <button
-          className="btn btn--cta"
+          className="btn"
           disabled={saving || finalizing}
           onClick={handleSave}
-          title="Write decisions.json and markdown report"
+          title="Save your decisions and a markdown report. The review stays open and the agent is not resumed."
         >
-          <SaveIcon /> {saving ? 'Saving…' : 'Save decisions'}
+          <SaveIcon /> {saving ? 'Saving…' : 'Save progress'}
         </button>
         <button
           className="btn"
           onClick={onCloseRequest}
           disabled={finalizing}
-          title="Exit and save decisions"
+          title="Save decisions and close the review without fix work"
         >
           <XIcon /> Close
         </button>

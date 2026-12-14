@@ -4,6 +4,14 @@
   <img src="docs/assets/agentic-code-reviewer.png" alt="Agentic Code Reviewer brand image showing a robot inspecting code with a magnifying glass, a checklist, and an idea light bulb" width="420" />
 </p>
 
+<p align="center">
+  <a href="docs/assets/acr-tour.mp4">
+    <img src="docs/assets/acr-tour.jpg" alt="Watch the 49 second narrated tour of Agentic Code Reviewer" width="640" />
+  </a>
+  <br />
+  <sub><a href="docs/assets/acr-tour.mp4">Watch the 49 second tour (with narration)</a>. The same video plays on the first-run screen. Music: Sascha Ende, ende.app (CC BY 4.0).</sub>
+</p>
+
 A portable skill that launches a background code-review run for your git diff. It starts 5 specialized reviewer processes in parallel, runs a Synthesizer pass after they finish, and opens a local web UI where you can triage findings, annotate code, save decisions, and resume the agent with deterministic follow-up instructions.
 
 ## What it does
@@ -12,7 +20,7 @@ Five specialist reviewers — semantic, security, architecture, test-coverage, s
 
 The current runtime is process-based: `/code-review` is the intended short command and starts `scripts/orchestrator.sh`, which creates `.claude/review-runs/<run-id>/`, launches `scripts/orchestrator.py` with `nohup`, and returns after printing status. Claude Code may also show the plugin-qualified `/agentic-code-reviewer:code-review` form, but `/code-review` remains the canonical user-facing launcher. Claude Code named subagents and Codex `spawn_agent` are not used as the execution primitive.
 
-On Claude Code and Codex there is an extra layer: a Stop hook controlled by `stopHookMode` in `~/.claude/agentic-code-reviewer/settings.json`. The default is `prompt`, including upgraded installs with older settings files. In prompt mode, the Stop hook stops the turn and asks the user to reply `yes` or `no`; a `UserPromptSubmit` hook consumes that next reply before the model sees it. Claude Code gets the hooks from the plugin manifest; Codex gets them from `~/.codex/hooks.json`. Manual invocation still works on both hosts.
+On Claude Code and Codex there is an extra layer: a Stop hook controlled by `stopHookMode` in `~/.claude/agentic-code-reviewer/settings.json`. The default is `disabled`: reviews run only when you ask (`/code-review`). Set `prompt` or `auto` in the review UI settings or with `/acr-config` to change that. In prompt mode, the Stop hook stops the turn and asks the user to reply `yes` or `no`; a `UserPromptSubmit` hook consumes that next reply before the model sees it. Claude Code gets the hooks from the plugin manifest; Codex gets them from `~/.codex/hooks.json`. Manual invocation still works on both hosts.
 
 ## The review council
 
@@ -183,13 +191,13 @@ When the optional VS Code extension is installed and active in the workspace, Ag
 **Filter bar** — one-click severity filters: All / CRITICAL / HIGH / NOTE with per-severity counts.
 
 **Left panel** — two tabs:
-- *Findings* — all findings with severity badges and decision controls. Use `j`/`k` to navigate, `Space` to mark the active finding for implementation, `Enter` to jump to the diff.
+- *Findings* — all findings with severity badges, a fix checkbox, and a decision status. Use `j`/`k` to navigate, `Space` to mark the active finding to fix, `Enter` to jump to the diff. *Set all…* applies one decision to every finding. Each finding card in the center panel has its own decision menu (fix, ignore, follow-up task, ask to explain).
 - *Files* — affected files with per-file finding counts.
 
 **Diff viewer (center)** — unified or split diff view. Annotation toolstrip:
-- *Select* — drag to select a range of lines
-- *Pinpoint* — click a single line to target it
-- *Markup* — highlight selected lines
+- Pick lines: *Drag* — drag to select a range of lines
+- Pick lines: *Click* — click a single line to target it
+- Then: *Choose* — open a small menu for the selected lines (comment, ask AI, copy, redline)
 - *Comment* — select then immediately add a comment
 - *Redline* — mark selected lines for deletion
 - *Label* — apply a quick severity label to selected lines
@@ -200,12 +208,12 @@ When the optional VS Code extension is installed and active in the workspace, Ag
 
 **Action bar** — bottom bar with:
 - *All / None* — bulk mark findings for implementation
-- *Implement* — save decisions, close the tab, and try to resume the active Claude/Codex session; if auto-resume cannot start, the UI shows the manual `review-resume.sh` fallback
+- *Fix with agent* (the Implement action) — save decisions, close the tab, and try to resume the active Claude/Codex session; if auto-resume cannot start, the UI shows the manual `review-resume.sh` fallback
 - *Dismiss* — mark selected findings, or all findings when none are selected, as ignored with an optional reason
-- *Save decisions* — write `decisions.json` and a markdown review record to `docs/code-reviews/`
+- *Save progress* — write `decisions.json` and a markdown review record to `docs/code-reviews/`. Non-final: the review stays open.
 - *Close* — save final decisions and close. If there are undecided CRITICAL findings, a guard modal asks for confirmation first.
 
-**Settings pane** (≡ menu) — active AI runtime display, Stop-hook mode, auto-close delay, and version display. Settings persist in `~/.claude/agentic-code-reviewer/settings.json` by default; `ACR_SETTINGS_DIR` and `ACR_SETTINGS_FILE` override the location.
+**Settings pane** (gear button) — appearance (System / Light / Dark; the header sun/moon button switches it in one click), active AI runtime display, when to review (Stop-hook mode), auto-close delay, and version display. The theme choice is stored per browser. In the VS Code panel the editor theme decides. Settings persist in `~/.claude/agentic-code-reviewer/settings.json` by default; `ACR_SETTINGS_DIR` and `ACR_SETTINGS_FILE` override the location.
 
 **First-run modal** — shown on first launch to confirm the detected AI runtime and auto-close preference.
 
@@ -230,7 +238,8 @@ This runs on Claude Code through the user-level enabled plugin and on Codex thro
 
 The `acr-config` skill (`/acr-config` on Claude Code, or ask Codex to "configure code review" / "pause code reviews") creates or updates `.acr.json` for you. Typical uses:
 
-- "Stop reviewing, I'm still working" → sets `"stopHookMode": "disabled"` (re-enable later with `"prompt"`).
+- "Ask me before reviewing" / "review automatically" → sets `"stopHookMode": "prompt"` or `"auto"`, for this repo (`.acr.json`) or for all repos (user settings).
+- "Stop reviewing, I'm still working" → sets `"stopHookMode": "disabled"` (the default).
 - "Never review this repo" → sets `"disableStopHook": true`.
 - "Don't review migrations/generated code" → proposes `outOfScope` globs based on your project layout.
 - "Reviews are too slow" → suggests `models` overrides and scope pruning.
@@ -254,7 +263,7 @@ Projects can commit a root-level `.acr.json` repo config to control review behav
 
 **`disableStopHook`** - set to boolean `true` to opt out of the Stop hook for this repo. Manual review commands still work (`/code-review`, Codex skill invocation, and direct `scripts/orchestrator.sh`).
 
-**`stopHookMode`** - optional repo default for `"prompt"`, `"auto"`, or `"disabled"`. User settings in `~/.claude/agentic-code-reviewer/settings.json` win when present. Missing values default to `"prompt"`, including upgraded users with older settings files.
+**`stopHookMode`** - optional repo default for `"prompt"`, `"auto"`, or `"disabled"`. User settings in `~/.claude/agentic-code-reviewer/settings.json` win when present. Missing values default to `"disabled"` (review only on request). The UI writes the user setting only when you pick a mode, so a repo value applies until then.
 
 **`models`** - set default model IDs for the three reviewer roles. `balanced` is used by four of the five reviewer agents and the Ask AI chat; `fast` is used by the test-coverage-analyzer reviewer; `judge` is used by the synthesizer. Values must be full model IDs accepted by the provider CLI `--model` flag (e.g. `claude-haiku-4-5-20251001`), not shorthand aliases like `haiku` or `sonnet`. Shell environment variables (`ACR_MODEL_BALANCED`, `ACR_MODEL_FAST`, `ACR_MODEL_JUDGE`) take priority over `.acr.json` values. This field is read by `orchestrator.py` and affects all orchestrator-launched reviews.
 
@@ -267,7 +276,7 @@ The Stop hook (`hooks/code-review-gate.sh`) does the following on every Stop eve
 - Uses the hook payload `cwd` when present, so Codex can invoke the hook from outside the repo and still review the correct workspace.
 - Reads `.acr.json` after repo detection and exits silently before diffing when it contains `"disableStopHook": true`.
 - Runs `git diff HEAD` (then `git diff`) with the same exclusions as the orchestrator.
-- Resolves mode from `ACR_STOP_HOOK_MODE`, global settings, repo `.acr.json`, then the default `"prompt"`.
+- Resolves mode from `ACR_STOP_HOOK_MODE`, global settings, repo `.acr.json`, then the default `"disabled"`.
 - In `"disabled"` mode, exits silently after the no-diff checks.
 - In `"prompt"` mode, writes a pending confirmation marker and returns `{"continue":false}` with a user-facing `stopReason`. The next `UserPromptSubmit` hook consumes only `yes/y` or `no/n/skip`; the model does not receive the confirmation question.
 - When the user replies `yes/y`, launches `scripts/orchestrator.sh` for the current diff and reports the run id without marking the diff handled before results are surfaced.
