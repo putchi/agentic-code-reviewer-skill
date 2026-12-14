@@ -51,8 +51,8 @@ line every 20 seconds until the review UI is ready. Set
 
 In Claude Code and in Codex installs with hooks enabled, the Stop hook is
 controlled by `stopHookMode` in
-`~/.claude/agentic-code-reviewer/settings.json`. The default is `prompt`,
-including upgraded installs whose older settings files do not have this key.
+`~/.claude/agentic-code-reviewer/settings.json`. The default is `disabled`:
+reviews run only on request until the user picks `prompt` or `auto`.
 Claude Code reads the hook from the plugin manifest; Codex reads the user-level
 entry installed in `~/.codex/hooks.json`. `hooks/code-review-gate.sh`
 delegates to `scripts/review-gate.py`, which uses hook JSON `cwd` when present,
@@ -111,8 +111,8 @@ partial evidence.
 ## Continuation
 
 When `auto` mode launches or watches a run, server auto-resume is disabled and
-the hook owns continuation. Implement / Done / confirmed Dismiss write final
-decisions; Save decisions is non-final. If any decision is actionable and the
+the hook owns continuation. Fix with agent (Implement) / Close (Done) / confirmed Dismiss write final
+decisions; Save progress is non-final. If any decision is actionable and the
 diff hash still matches, the hook wakes the host agent with instructions to run
 the resume reader and act on the result. If the diff changed while review was
 running, the hook marks the run stale and allows the session to finish without

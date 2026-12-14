@@ -610,7 +610,7 @@ class ReviewGateTest(unittest.TestCase):
             self.assertEqual(stdout.getvalue(), '')
             self.assertEqual(seen_diff_repos, [repo])
 
-    def test_missing_global_stop_hook_mode_defaults_to_prompt_for_existing_settings(self) -> None:
+    def test_missing_global_stop_hook_mode_defaults_to_disabled_and_yields_to_repo_config(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             plugin_root = root / "plugin"
@@ -624,8 +624,10 @@ class ReviewGateTest(unittest.TestCase):
 
             with self.settings_dir(settings_dir):
                 mode = review_gate.resolve_stop_hook_mode(plugin_root, None)
+                repo_mode = review_gate.resolve_stop_hook_mode(plugin_root, {"stopHookMode": "auto"})
 
-            self.assertEqual(mode, "prompt")
+            self.assertEqual(mode, "disabled")
+            self.assertEqual(repo_mode, "auto")
 
     def test_stop_hook_mode_env_override_wins_over_settings_and_repo_config(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -655,6 +657,7 @@ class ReviewGateTest(unittest.TestCase):
             repo.mkdir()
             plugin_root.mkdir()
             settings_dir.mkdir()
+            (settings_dir / "settings.json").write_text(json.dumps({"stopHookMode": "prompt"}), encoding="utf-8")
             diff = "diff --git a/file b/file\n+changed\n"
             diff_sha = review_gate.diff_sha256(diff)
             session_id = "prompt-mode-test"

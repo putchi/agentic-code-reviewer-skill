@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
-import { writeFileSync, copyFileSync, mkdtempSync, rmSync, mkdirSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, copyFileSync, mkdtempSync, rmSync, mkdirSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { loadSettings, resetSettings, resolveSettingsFile, saveSettings } from '../../packages/server/src/settings';
@@ -39,7 +39,7 @@ describe('loadSettings', () => {
     expect(s.chatModel).toBe('sonnet');
     expect(s.chatModelLabel).toBe('Claude Sonnet');
     expect(s.firstRunDone).toBe(false);
-    expect(s.stopHookMode).toBe('prompt');
+    expect(s.stopHookMode).toBe('disabled');
   });
 
   test('migrates legacy chatModel values to read-only runtime metadata', () => {
@@ -48,7 +48,7 @@ describe('loadSettings', () => {
     expect(s.chatModel).toBe('sonnet');
     expect(s.autoCloseMs).toBe(0);
     expect(s.firstRunDone).toBe(false);
-    expect(s.stopHookMode).toBe('prompt');
+    expect(s.stopHookMode).toBe('disabled');
   });
 
   test('returns defaults when settings file has invalid JSON', () => {
@@ -56,7 +56,7 @@ describe('loadSettings', () => {
     const s = loadSettings();
     expect(s.autoCloseMs).toBe(0);
     expect(s.chatModel).toBe('sonnet');
-    expect(s.stopHookMode).toBe('prompt');
+    expect(s.stopHookMode).toBe('disabled');
   });
 });
 
@@ -75,7 +75,7 @@ describe('saveSettings', () => {
     expect(s.chatModel).toBe('sonnet');
     expect(s.autoCloseMs).toBe(5000);
     expect(s.firstRunDone).toBe(false);
-    expect(s.stopHookMode).toBe('prompt');
+    expect(s.stopHookMode).toBe('disabled');
   });
 
   test('returns updated settings', () => {
@@ -83,12 +83,28 @@ describe('saveSettings', () => {
     expect(result.firstRunDone).toBe(true);
   });
 
-  test('persists stop hook mode and defaults missing legacy values to prompt', () => {
+  test('persists stop hook mode and defaults missing legacy values to disabled', () => {
     writeSettings({ autoCloseMs: 1000, firstRunDone: true });
-    expect(loadSettings().stopHookMode).toBe('prompt');
-
-    saveSettings({ stopHookMode: 'disabled' });
     expect(loadSettings().stopHookMode).toBe('disabled');
+
+    saveSettings({ stopHookMode: 'prompt' });
+    expect(loadSettings().stopHookMode).toBe('prompt');
+  });
+
+  test('does not pin stopHookMode unless the user chose one', () => {
+    saveSettings({ autoCloseMs: 5000, firstRunDone: true });
+    expect('stopHookMode' in JSON.parse(readFileSync(settingsFile(), 'utf8'))).toBe(false);
+
+    // First-run save sends no mode when the user kept the default.
+    saveSettings({ autoCloseMs: 0, firstRunDone: true });
+    expect('stopHookMode' in JSON.parse(readFileSync(settingsFile(), 'utf8'))).toBe(false);
+
+    saveSettings({ stopHookMode: 'auto' });
+    saveSettings({ autoCloseMs: 1000 });
+    expect(JSON.parse(readFileSync(settingsFile(), 'utf8')).stopHookMode).toBe('auto');
+
+    resetSettings();
+    expect('stopHookMode' in JSON.parse(readFileSync(settingsFile(), 'utf8'))).toBe(false);
   });
 
   test('firstRunDone persists across load/save cycle', () => {
@@ -101,11 +117,11 @@ describe('saveSettings', () => {
     const result = resetSettings();
     expect(result.autoCloseMs).toBe(0);
     expect(result.firstRunDone).toBe(true);
-    expect(result.stopHookMode).toBe('prompt');
+    expect(result.stopHookMode).toBe('disabled');
     expect(result.provider).toBe('claude');
     expect(loadSettings().autoCloseMs).toBe(0);
     expect(loadSettings().firstRunDone).toBe(true);
-    expect(loadSettings().stopHookMode).toBe('prompt');
+    expect(loadSettings().stopHookMode).toBe('disabled');
   });
 });
 
@@ -143,7 +159,7 @@ describe('settings response shape', () => {
 
   test('saveSettings ignores invalid stopHookMode patches', () => {
     const result = saveSettings({ stopHookMode: 'invalid' as any });
-    expect(result.stopHookMode).toBe('prompt');
-    expect(loadSettings().stopHookMode).toBe('prompt');
+    expect(result.stopHookMode).toBe('disabled');
+    expect(loadSettings().stopHookMode).toBe('disabled');
   });
 });

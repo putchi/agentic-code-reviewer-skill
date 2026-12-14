@@ -2,7 +2,7 @@
 name: acr-config
 description: >
   Configure the Agentic Code Reviewer for this repo by creating or updating
-  .acr.json. Use when the user asks to configure code review, create or edit
+  .acr.json, or change the user-wide default for when reviews start. Use when the user asks to configure code review, create or edit
   .acr.json, stop or pause reviews while they are still working, disable or
   re-enable the review gate, skip code reviews for this repo, exclude files or
   folders from review, or change review models. Also use proactively when the
@@ -21,9 +21,26 @@ Only these keys are read — never write anything else:
 | Key | Type | Effect |
 |---|---|---|
 | `disableStopHook` | boolean | `true` fully disables the session-exit review gate for this repo |
-| `stopHookMode` | `"prompt"` \| `"auto"` \| `"disabled"` | Gate behavior: ask before reviewing, review automatically, or stay silent |
+| `stopHookMode` | `"disabled"` \| `"prompt"` \| `"auto"` | Gate behavior: review only on request (default), ask before reviewing, or review automatically |
 | `models` | object | Per-role model overrides: `{ "balanced": "...", "fast": "...", "judge": "..." }`. Values must be **full model IDs** (e.g. `claude-haiku-4-5-20251001`), not aliases |
 | `outOfScope` | string[] | Glob patterns for changed files reviewers should treat as out of scope (only CRITICAL security findings are kept for them) |
+
+## User-wide default (all repos)
+
+The same `stopHookMode` key in `~/.claude/agentic-code-reviewer/settings.json`
+(or `$ACR_SETTINGS_DIR/settings.json`) sets the default for every repo. It is
+the same value the review UI settings drawer writes.
+
+- Resolution order: `ACR_STOP_HOOK_MODE` env, user settings, repo `.acr.json`,
+  then the built-in default `"disabled"`.
+- A user-wide value overrides the repo value. Before you write a repo
+  `stopHookMode`, read the user settings file. If it holds a different
+  `stopHookMode`, tell the user that the repo value has no effect until that
+  key is changed or removed.
+- When the user says "for all repos", "everywhere", or "by default", edit the
+  user settings file. Change only the `stopHookMode` key and keep the other
+  keys. Delete the key to return to the built-in default.
+- When the user does not state a scope, ask once: this repo or all repos.
 
 Related: a repo-level `.acrignore` file (gitignore-style patterns, no `!`
 negation) excludes files from the review diff entirely.
@@ -38,11 +55,13 @@ negation) excludes files from the review diff entirely.
    - *"Stop reviewing, I'm still working" / "pause reviews"* → set
      `"stopHookMode": "disabled"`. Mention the session-only alternative
      (`export ACR_STOP_HOOK_MODE=disabled`) and how to re-enable
-     (`"stopHookMode": "prompt"` or delete the key).
+     (`"stopHookMode": "prompt"`). `"disabled"` is already the built-in
+     default, so first find where `prompt` or `auto` is set (user settings or
+     `.acr.json`) and change it there.
    - *"Never review this repo"* → set `"disableStopHook": true`.
    - *"Only review when I ask"* → set `"stopHookMode": "disabled"` and note
      `/code-review` still works manually.
-   - *"Ask me before reviewing"* → `"stopHookMode": "prompt"` (the default).
+   - *"Ask me before reviewing"* → `"stopHookMode": "prompt"`.
    - *"Review automatically"* → `"stopHookMode": "auto"`.
    - *"Reviews are too slow"* → suggest faster `models` overrides and pruning
      scope with `outOfScope` / `.acrignore`.

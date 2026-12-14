@@ -67,7 +67,7 @@ STALE_REVIEW_FILE = "review-gate-stale.json"
 PROJECT_CONFIG_FILE = ".acr.json"
 DISABLE_STOP_HOOK_KEY = "disableStopHook"
 STOP_HOOK_MODE_KEY = "stopHookMode"
-DEFAULT_STOP_HOOK_MODE = "prompt"
+DEFAULT_STOP_HOOK_MODE = "disabled"
 STOP_HOOK_MODES = {"prompt", "auto", "disabled"}
 SETTINGS_FILENAME = "settings.json"
 

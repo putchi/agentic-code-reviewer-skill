@@ -6,7 +6,8 @@ import { buildRuntimeMetadata, type RuntimeMetadata } from './runtime';
 interface PersistedSettings {
   autoCloseMs: number;
   firstRunDone: boolean;
-  stopHookMode: StopHookMode;
+  // Written only when the user picks a mode. A pinned default would shadow repo .acr.json and future default changes.
+  stopHookMode?: StopHookMode;
 }
 
 export interface Settings extends RuntimeMetadata {
@@ -17,10 +18,11 @@ export interface Settings extends RuntimeMetadata {
 
 export type StopHookMode = 'prompt' | 'auto' | 'disabled';
 
+const DEFAULT_STOP_HOOK_MODE: StopHookMode = 'disabled';
+
 const DEFAULTS: PersistedSettings = {
   autoCloseMs: 0,
   firstRunDone: false,
-  stopHookMode: 'prompt',
 };
 
 const SETTINGS_FILENAME = 'settings.json';
@@ -40,15 +42,15 @@ function hasExplicitSettingsPath(): boolean {
   return Boolean(process.env.ACR_SETTINGS_FILE || process.env.ACR_SETTINGS_DIR);
 }
 
-function normalizeStopHookMode(value: unknown): StopHookMode {
-  return value === 'auto' || value === 'disabled' || value === 'prompt' ? value : DEFAULTS.stopHookMode;
+function chosenStopHookMode(value: unknown): { stopHookMode?: StopHookMode } {
+  return value === 'auto' || value === 'disabled' || value === 'prompt' ? { stopHookMode: value } : {};
 }
 
 function hydrateSettings(settings: Partial<PersistedSettings> | null): Settings {
   return {
     ...DEFAULTS,
     ...(settings || {}),
-    stopHookMode: normalizeStopHookMode(settings?.stopHookMode),
+    stopHookMode: settings?.stopHookMode ?? DEFAULT_STOP_HOOK_MODE,
     ...buildRuntimeMetadata({ explicitPlatform: detectPlatform(), pluginRoot: PLUGIN_ROOT, modelRole: 'balanced' }),
   };
 }
@@ -60,7 +62,7 @@ function readSettingsFile(path: string): PersistedSettings | null {
   return {
     autoCloseMs: typeof parsed.autoCloseMs === 'number' ? parsed.autoCloseMs : DEFAULTS.autoCloseMs,
     firstRunDone: typeof parsed.firstRunDone === 'boolean' ? parsed.firstRunDone : DEFAULTS.firstRunDone,
-    stopHookMode: normalizeStopHookMode(parsed.stopHookMode),
+    ...chosenStopHookMode(parsed.stopHookMode),
   };
 }
 
@@ -68,7 +70,7 @@ function toPersistedSettings(settings: Partial<Settings>): PersistedSettings {
   return {
     autoCloseMs: typeof settings.autoCloseMs === 'number' ? settings.autoCloseMs : DEFAULTS.autoCloseMs,
     firstRunDone: typeof settings.firstRunDone === 'boolean' ? settings.firstRunDone : DEFAULTS.firstRunDone,
-    stopHookMode: normalizeStopHookMode(settings.stopHookMode),
+    ...chosenStopHookMode(settings.stopHookMode),
   };
 }
 
@@ -79,11 +81,11 @@ function writeSettingsFile(path: string, settings: PersistedSettings): void {
   renameSync(tmp, path);
 }
 
-export function loadSettings(): Settings {
+function loadPersisted(): PersistedSettings | null {
   try {
     const settingsFile = resolveSettingsFile();
     const persisted = readSettingsFile(settingsFile);
-    if (persisted) return hydrateSettings(persisted);
+    if (persisted) return persisted;
 
     if (!hasExplicitSettingsPath()) {
       const legacySettingsFile = resolveLegacySettingsFile();
@@ -95,19 +97,22 @@ export function loadSettings(): Settings {
           } catch {
             // Loading legacy settings is still better than forcing first-run again.
           }
-          return hydrateSettings(legacy);
+          return legacy;
         }
       }
     }
   } catch {
     // Fall through to defaults when persisted settings are unreadable.
   }
-  return hydrateSettings(DEFAULTS);
+  return null;
+}
+
+export function loadSettings(): Settings {
+  return hydrateSettings(loadPersisted());
 }
 
 export function saveSettings(patch: Partial<Settings>): Settings {
-  const current = loadSettings();
-  const updated = toPersistedSettings({ ...current, ...patch });
+  const updated = toPersistedSettings({ ...(loadPersisted() || {}), ...patch });
   try {
     writeSettingsFile(resolveSettingsFile(), updated);
   } catch (e: any) {
